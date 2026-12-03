@@ -1,25 +1,51 @@
 ﻿#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <stdlib.h>
-//..
+#include <time.h>
 
 #define SIZE 10
 #define MAX_TURN 10
 
-// .: 빈칸, #: 장애물, V: 바이러스, W: 방화벽
-// A/B/C: 병원, X: 감염된 병원
-char board[SIZE][SIZE + 1] = {
-    "..........",
-    "...#...A..",
-    "...#.#....",
-    "...#......",
-    "....V.....",
-    "......#...",
-    "......#...",
-    ".B....#...",
-    "......C...",
-    ".........."
+char maps[3][SIZE][SIZE + 1] = {
+    {
+        "..........",
+        "...#...A..",
+        "...#.#....",
+        "...#......",
+        "....V.....",
+        "...##.#...",
+        "..##..#...",
+        ".B....#...",
+        "......C...",
+        ".........."
+    },
+    {
+        "...A......",
+        "..##..#...",
+        "......#...",
+        ".#...V....",
+        ".#..#.....",
+        "....#..#..",
+        "...#...#..",
+        "..B..#....",
+        "......#...",
+        ".......C.."
+    },
+    {
+        "..........",
+        ".A..#.....",
+        "...##...#.",
+        "........#.",
+        ".##...V...",
+        "......##..",
+        "...#......",
+        "...#...#..",
+        "...B....C.",
+        ".........."
+    }
 };
+
+char board[SIZE][SIZE + 1];
 
 typedef struct VirusNode {
     int row;
@@ -29,15 +55,18 @@ typedef struct VirusNode {
 
 VirusNode* head = NULL;
 VirusNode* tail = NULL;
+
+int score = 1000;
 int wallsLeft = 8;
 int infectedHospitals = 0;
+int mapNumber = 0;
+int previousMap = -1;
 
-// 바이러스가 생긴 위치를 연결 리스트 끝에 추가
 void addVirus(int row, int col)
 {
     VirusNode* p = (VirusNode*)malloc(sizeof(VirusNode));
     if (p == NULL) {
-        printf("메모리 할당 실패\n");
+        printf("메모리 할당에 실패했습니다.\n");
         exit(1);
     }
     p->row = row;
@@ -51,7 +80,6 @@ void addVirus(int row, int col)
     tail = p;
 }
 
-// 게임 종료 시 연결 리스트 메모리 해제
 void freeViruses(void)
 {
     VirusNode* temp;
@@ -63,20 +91,6 @@ void freeViruses(void)
     tail = NULL;
 }
 
-void printMap(void)
-{
-    int r, c;
-    printf("\n     0 1 2 3 4 5 6 7 8 9\n");
-    for (r = 0; r < SIZE; r++) {
-        printf(" %d | ", r);
-        for (c = 0; c < SIZE; c++)
-            printf("%c ", board[r][c]);
-        printf("\n");
-    }
-    printf(". 빈칸  # 장애물  V 바이러스  W 방화벽  A/B/C 병원  X 감염된 병원\n");
-}
-
-// 숫자가 아닌 입력이 남았을 때 버리기
 void clearInput(void)
 {
     int ch;
@@ -84,7 +98,46 @@ void clearInput(void)
     }
 }
 
-// 설치 성공 1, 실패 0
+
+void initGame(void)
+{
+    int r, c;
+    freeViruses();
+
+    if (previousMap == -1)
+        mapNumber = rand() % 3;
+    else
+        mapNumber = (previousMap + 1 + rand() % 2) % 3;
+    previousMap = mapNumber;
+
+    score = 1000;
+    wallsLeft = 8;
+    infectedHospitals = 0;
+
+    for (r = 0; r < SIZE; r++) {
+        for (c = 0; c < SIZE; c++) {
+            board[r][c] = maps[mapNumber][r][c];
+            if (board[r][c] == 'V')
+                addVirus(r, c);
+        }
+        board[r][SIZE] = '\0';
+    }
+}
+
+void printMap(void)
+{
+    int r, c;
+    printf("\n지도 %d  |  . 빈칸  # 장애물  V 바이러스  W 방화벽\n", mapNumber + 1);
+    printf("A/B/C 병원  X 감염된 병원\n");
+    printf("     0 1 2 3 4 5 6 7 8 9\n");
+    for (r = 0; r < SIZE; r++) {
+        printf(" %d | ", r);
+        for (c = 0; c < SIZE; c++)
+            printf("%c ", board[r][c]);
+        printf("\n");
+    }
+}
+
 int putWall(void)
 {
     int r, c;
@@ -92,110 +145,157 @@ int putWall(void)
         printf("남은 방화벽이 없습니다.\n");
         return 0;
     }
-    printf("방화벽 좌표 입력 (행 열): ");
+
+    printf("방화벽 설치 좌표 (행 열): ");
+    fflush(stdout);
     if (scanf("%d %d", &r, &c) != 2) {
         clearInput();
-        printf("좌표는 숫자 2개로 입력하세요.\n");
+        printf("행과 열을 숫자로 입력하세요.\n");
         return 0;
     }
     if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) {
-        printf("지도 밖의 좌표입니다.\n");
+        printf("지도를 벗어난 좌표입니다.\n");
         return 0;
     }
     if (board[r][c] != '.') {
-        printf("빈칸에만 설치할 수 있습니다.\n");
+        printf("빈 칸에만 방화벽을 설치할 수 있습니다.\n");
         return 0;
     }
+
     board[r][c] = 'W';
     wallsLeft--;
     printf("(%d, %d)에 방화벽을 설치했습니다.\n", r, c);
     return 1;
 }
 
-// 한 칸 감염 처리
 void infect(int r, int c)
 {
     char tile;
     if (r < 0 || r >= SIZE || c < 0 || c >= SIZE)
         return;
+
     tile = board[r][c];
     if (tile != '.' && tile != 'A' && tile != 'B' && tile != 'C')
         return;
 
     addVirus(r, c);
+
     if (tile == '.')
         board[r][c] = 'V';
     else {
         board[r][c] = 'X';
         infectedHospitals++;
-        printf("[경고] %c병원이 감염되었습니다!\n", tile);
+        if (tile == 'A') score -= 300;
+        if (tile == 'B') score -= 200;
+        if (tile == 'C') score -= 500;
+        printf("[경고] %c병원 감염! 현재 점수: %d점\n", tile, score);
     }
 }
 
-// 현재 턴 시작 전 존재하던 바이러스에서만 확산
 void spreadVirus(void)
 {
     VirusNode* p = head;
     VirusNode* last = tail;
+
     while (p != NULL) {
         infect(p->row - 1, p->col);
         infect(p->row + 1, p->col);
         infect(p->row, p->col - 1);
         infect(p->row, p->col + 1);
+
         if (p == last)
             break;
         p = p->next;
     }
 }
 
+void printResult(int completedTurns)
+{
+    printMap();
+    printf("\n========== 최종 결과 ==========\n");
+    printf("진행한 턴: %d / %d\n", completedTurns, MAX_TURN);
+    printf("최종 점수: %d / 1000점\n", score);
+    printf("생존 병원: %d / 3개\n", 3 - infectedHospitals);
+
+    if (score == 1000) printf("등급: S (완벽한 방어)\n");
+    else if (score >= 800) printf("등급: A\n");
+    else if (score >= 500) printf("등급: B\n");
+    else if (score > 0) printf("등급: C\n");
+    else printf("등급: F\n");
+}
+
 int main(void)
 {
-    int turn = 1;
-    int choice;
-    int usedWall;
+    int turn, choice, usedWall, again = 1, quit;
 
-    addVirus(4, 4);
-    printf("=== 바이러스 디펜스: 2주 차 ===\n");
+#ifdef _WIN32
+#endif
 
-    while (turn <= MAX_TURN && infectedHospitals < 3) {
-        usedWall = 0;
-        while (1) {
-            printf("\n===== %d / %d 턴 =====\n", turn, MAX_TURN);
-            printMap();
-            printf("남은 방화벽: %d | 생존 병원: %d/3\n", wallsLeft, 3 - infectedHospitals);
-            printf("1. 방화벽 설치  2. 다음 턴  0. 종료\n선택: ");
-            if (scanf("%d", &choice) != 1) {
-                if (feof(stdin)) {
-                    freeViruses();
-                    return 0;
+ 
+    srand(time(NULL));
+
+    printf("===== 바이러스 디펜스: 최후의 10턴 =====\n");
+    printf("지도 3개 중 무작위로 하나를 선택합니다.\n");
+    printf("A병원 -300점, B병원 -200점, C병원 -500점\n");
+
+    while (again == 1) {
+        initGame();
+        turn = 1;
+        quit = 0;
+
+        while (turn <= MAX_TURN && infectedHospitals < 3) {
+            usedWall = 0;
+            while (1) {
+                printf("\n===== %d / %d 턴 =====\n", turn, MAX_TURN);
+                printMap();
+                printf("현재 점수: %d | 남은 방화벽: %d | 생존 병원: %d/3\n",
+                    score, wallsLeft, 3 - infectedHospitals);
+                printf("1. 방화벽 설치  2. 다음 턴  0. 종료\n선택: ");
+                fflush(stdout);
+
+                if (scanf("%d", &choice) != 1) {
+                    if (feof(stdin)) {
+                        freeViruses();
+                        return 0;
+                    }
+                    clearInput();
+                    printf("메뉴 번호를 숫자로 입력하세요.\n");
+                    continue;
                 }
-                clearInput();
-                printf("메뉴 번호를 입력하세요.\n");
-                continue;
+
+                if (choice == 0) {
+                    quit = 1;
+                    break;
+                }
+                else if (choice == 1) {
+                    if (usedWall)
+                        printf("한 턴에는 방화벽을 1개만 설치할 수 있습니다.\n");
+                    else if (putWall())
+                        usedWall = 1;
+                }
+                else if (choice == 2) {
+                    spreadVirus();
+                    turn++;
+                    break;
+                }
+                else
+                    printf("0, 1, 2 중에서 선택하세요.\n");
             }
-            if (choice == 0) {
-                freeViruses();
-                return 0;
-            }
-            if (choice == 1) {
-                if (usedWall)
-                    printf("한 턴에 1개만 설치할 수 있습니다.\n");
-                else if (putWall())
-                    usedWall = 1;
-            }
-            else if (choice == 2) {
-                spreadVirus();
+            if (quit)
                 break;
-            }
-            else
-                printf("0, 1, 2 중에서 선택하세요.\n");
         }
-        turn++;
+
+        if (quit)
+            break;
+
+        printResult(turn - 1);
+        printf("\n다시 플레이하시겠습니까? (1: 예 / 0: 아니요): ");
+        fflush(stdout);
+        if (scanf("%d", &again) != 1)
+            again = 0;
     }
 
-    printMap();
-    printf("\n게임 종료! 생존 병원: %d / 3\n", 3 - infectedHospitals);
-    printf("병원별 점수 계산은 3주 차에 추가합니다.\n");
     freeViruses();
+    printf("게임을 종료합니다.\n");
     return 0;
 }
