@@ -227,10 +227,6 @@ void printResult(int completedTurns)
 int main(void)
 {
     int turn, choice, usedWall, again = 1, quit;
-
-#ifdef _WIN32
-#endif
-
  
     srand(time(NULL));
 
