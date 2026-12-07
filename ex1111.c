@@ -147,7 +147,7 @@ int putWall(void)
     }
 
     printf("방화벽 설치 좌표 (행 열): ");
-    fflush(stdout);
+    fflush(stdout); //printf("선택: ");에는 줄바꿈 문자 \n이 없다. 줄바꿈이 없는 출력이 버퍼에 남아 있을 수 있으므로 사용자가 입력해야 하는 상황인데도 선택 : 이라는 안내 문구가 화면에 바로 표시되지 않을 수 있다.
     if (scanf("%d %d", &r, &c) != 2) {
         clearInput();
         printf("행과 열을 숫자로 입력하세요.\n");
