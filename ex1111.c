@@ -62,12 +62,12 @@ int infectedHospitals = 0;
 int mapNumber = 0;
 int previousMap = -1;
 
-void addVirus(int row, int col)
+void addVirus(int row, int col) //6
 {
     VirusNode* p = (VirusNode*)malloc(sizeof(VirusNode));
     if (p == NULL) {
         printf("메모리 할당에 실패했습니다.\n");
-        exit(1);
+        exit(1);//프로그램 오류시 전체 함수 종료위함
     }
     p->row = row;
     p->col = col;
@@ -80,7 +80,7 @@ void addVirus(int row, int col)
     tail = p;
 }
 
-void freeViruses(void)
+void freeViruses(void) //8
 {
     VirusNode* temp;
     while (head != NULL) {
@@ -97,9 +97,9 @@ void clearInput(void)
     while ((ch = getchar()) != '\n' && ch != EOF) {
     }
 }
+//사용자가 잘못입력한 문자를 제거해서, 다음 입력을 정상적으로 받을 수 있도록 하는 함수
 
-
-void initGame(void)
+void initGame(void) //1
 {
     int r, c;
     freeViruses();
@@ -124,7 +124,7 @@ void initGame(void)
     }
 }
 
-void printMap(void)
+void printMap(void) //2
 {
     int r, c;
     printf("\n지도 %d  |  . 빈칸  # 장애물  V 바이러스  W 방화벽\n", mapNumber + 1);
@@ -138,7 +138,7 @@ void printMap(void)
     }
 }
 
-int putWall(void)
+int putWall(void) //3
 {
     int r, c;
     if (wallsLeft == 0) {
@@ -168,7 +168,7 @@ int putWall(void)
     return 1;
 }
 
-void infect(int r, int c)
+void infect(int r, int c) //5
 {
     char tile;
     if (r < 0 || r >= SIZE || c < 0 || c >= SIZE)
@@ -192,7 +192,7 @@ void infect(int r, int c)
     }
 }
 
-void spreadVirus(void)
+void spreadVirus(void) //4
 {
     VirusNode* p = head;
     VirusNode* last = tail;
@@ -209,7 +209,7 @@ void spreadVirus(void)
     }
 }
 
-void printResult(int completedTurns)
+void printResult(int completedTurns) //7
 {
     printMap();
     printf("\n========== 최종 결과 ==========\n");
